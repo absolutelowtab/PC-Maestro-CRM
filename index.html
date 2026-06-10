@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>PC Maestro CRM</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="flex-between" style="margin-bottom: 4px;">
+            <div>
+                <h1>PC MAESTRO CRM</h1>
+                <p class="subtitle">Управление мастерской</p>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center;">
+                <div class="badge badge-progress" style="font-size:0.78rem;">г. Челябинск, ул. Карла Маркса, 28А,
+                    павильон 32</div>
+                <button id="exportBackupBtn" class="small" title="Скачать резервную копию данных">📥 Экспорт</button>
+                <button id="importBackupBtn" class="small" title="Загрузить данные из файла">📤 Импорт</button>
+                <input type="file" id="importFileInput" accept=".json" style="display: none;">
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 0;">
+            <div class="flex-between">
+                <h3 style="margin:0;">Налоговый режим</h3>
+                <div class="flex-row" style="gap: 20px;">
+                    <label>
+                        <input type="radio" name="taxRate" value="4" checked> 4% (физлица)
+                    </label>
+                    <label>
+                        <input type="radio" name="taxRate" value="6"> 6% (юрлица / ИП)
+                    </label>
+                    <span class="badge badge-done" style="font-size:0.7rem;">чистый доход = грязный − налог</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2col">
+            <div>
+                <div class="card">
+                    <div class="flex-between">
+                        <h2>📋 Журнал заказов</h2>
+                        <button id="openOrderModalBtn" class="primary">+ Новый заказ</button>
+                    </div>
+                    <div style="overflow-x: auto; margin-top: 16px;">
+                        <table id="ordersTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Дата</th>
+                                    <th>Услуга / Описание</th>
+                                    <th>Стоимость (₽)</th>
+                                    <th>Статус</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersList">
+                                <tr>
+                                    <td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">
+                                        Загрузка...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>📊 Финансовая аналитика</h2>
+                    <div class="analytics-block">
+                        <div class="analytics-row"><span>Грязный доход</span><span id="grossIncome"
+                                class="income-positive">0 ₽</span></div>
+                        <div class="analytics-row"><span>Налог (выбранная ставка)</span><span id="taxAmount">0 ₽</span>
+                        </div>
+                        <div class="analytics-row" style="margin-top: 6px;"><span>Чистый доход (после
+                                налога)</span><span id="netIncome" class="income-positive" style="font-size:1.15rem;">0
+                                ₽</span></div>
+                        <hr>
+                        <div class="analytics-row"><span>Всего заказов</span><span id="totalOrdersCount">0</span></div>
+                        <div class="analytics-row"><span>Выполнено / закрыто</span><span id="completedCount">0</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 12px; font-size:0.73rem; color: var(--text-muted);">*Чистый доход = грязный
+                        доход − налог (без учёта аренды и коммуналки).</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2>🏢 Аренда + коммуналка</h2>
+                    <div class="flex-row" style="justify-content: space-between;">
+                        <div style="flex:1; min-width: 130px;"><strong
+                                style="font-size:0.75rem; color:var(--text-muted);">Месяц</strong> <input type="month"
+                                id="rentMonth" value="2026-06"></div>
+                        <div style="flex:1; min-width: 130px;"><strong
+                                style="font-size:0.75rem; color:var(--text-muted);">Аренда (₽)</strong> <input
+                                type="number" id="rentAmount" placeholder="10000" value="10000"></div>
+                        <div style="flex:1; min-width: 130px;"><strong
+                                style="font-size:0.75rem; color:var(--text-muted);">Электричество (₽)</strong> <input
+                                type="number" id="utilityAmount" placeholder="0" value="0"></div>
+                        <div style="display: flex; align-items: flex-end; margin-top:4px;">
+                            <button id="saveRentBtn" class="primary small">Сохранить</button>
+                        </div>
+                    </div>
+                    <div class="flex-between" style="margin-top: 16px;">
+                        <span style="font-size:0.85rem; color:var(--text-secondary);">История платежей:</span>
+                        <button id="refreshRentHistory" class="small" style="background:#1e2b3a;">Обновить</button>
+                    </div>
+                    <div id="rentHistoryList"
+                        style="max-height: 250px; overflow-y: auto; margin-top: 10px; font-size:0.84rem;"></div>
+                    <div class="analytics-block" style="margin-top: 16px;">
+                        <div class="analytics-row"><span>Расход (аренда+эл.)</span><span id="totalRentExpenses">0
+                                ₽</span></div>
+                        <div class="analytics-row" style="margin-top: 8px;"><span>Чистая прибыль</span><span
+                                id="finalProfit" class="income-positive">0 ₽</span></div>
+                        <div class="badge badge-progress" style="margin-top: 10px; font-size:0.68rem;">*вносите расходы
+                            за каждый месяц отдельно</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>📄 Справочник услуг</h2>
+                    <div style="max-height: 200px; overflow-y: auto;">
+                        <table style="font-size:0.78rem;">
+                            <tr>
+                                <th>Услуга</th>
+                                <th>Цена (₽)</th>
+                            </tr>
+                            <tr>
+                                <td>Первичная диагностика</td>
+                                <td>100</td>
+                            </tr>
+                            <tr>
+                                <td>Замена 1 кат (ОЗУ, SSD и пр.)</td>
+                                <td>300</td>
+                            </tr>
+                            <tr>
+                                <td>Замена 2 кат (БП, кулер)</td>
+                                <td>500</td>
+                            </tr>
+                            <tr>
+                                <td>Замена 3 кат (материнская плата)</td>
+                                <td>1500</td>
+                            </tr>
+                            <tr>
+                                <td>Сборка ПК (шаблон)</td>
+                                <td>1500</td>
+                            </tr>
+                            <tr>
+                                <td>Сборка по проекту</td>
+                                <td>2000-10000</td>
+                            </tr>
+                            <tr>
+                                <td>Установка Windows</td>
+                                <td>300</td>
+                            </tr>
+                            <tr>
+                                <td>Удаление вирусов</td>
+                                <td>500</td>
+                            </tr>
+                            <tr>
+                                <td>Чистка от пыли</td>
+                                <td>100</td>
+                            </tr>
+                            <tr>
+                                <td>Замена термопасты</td>
+                                <td>300</td>
+                            </tr>
+                            <tr>
+                                <td>Полное ТО</td>
+                                <td>1000</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div style="font-size:0.7rem; margin-top:10px; color:var(--text-muted);">*Цены без учёта
+                        комплектующих. Итоговая сумма указывается в заказе.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="orderModal"
+        style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; align-items: center; justify-content: center; z-index: 1000;">
+        <div style="max-width: 520px; width: 92%; padding: 26px 28px;">
+            <div class="flex-between">
+                <h3 id="modalTitle" style="margin:0;">Новый заказ</h3>
+                <button id="closeModalBtn" class="icon-only" style="font-size:26px; line-height:1;">&times;</button>
+            </div>
+            <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 16px;">
+                <div>
+                    <label style="display:block; margin-bottom:4px; font-size:0.8rem; color:var(--text-muted);">Услуга /
+                        описание работ</label>
+                    <input type="text" id="orderDesc" placeholder="Например: Замена материнской платы + чистка">
+                </div>
+                <div>
+                    <label
+                        style="display:block; margin-bottom:4px; font-size:0.8rem; color:var(--text-muted);">Стоимость
+                        работ (₽)</label>
+                    <input type="number" id="orderAmount" placeholder="Сумма за услуги" value="0">
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:4px; font-size:0.8rem; color:var(--text-muted);">Дата
+                        заказа</label>
+                    <input type="date" id="orderDate" value="2026-06-10">
+                </div>
+                <div>
+                    <label
+                        style="display:block; margin-bottom:4px; font-size:0.8rem; color:var(--text-muted);">Статус</label>
+                    <select id="orderStatus">
+                        <option value="В работе">В работе</option>
+                        <option value="Выполнен">Выполнен</option>
+                        <option value="Отменён">Отменён</option>
+                    </select>
+                </div>
+                <div class="flex-row" style="margin-top: 8px; justify-content: space-between;">
+                    <button id="deleteOrderBtn" class="danger" style="display: none;">🗑 Удалить заказ</button>
+                    <button id="saveOrderBtn" class="primary" style="margin-left: auto;">💾 Сохранить</button>
+                </div>
+                <input type="hidden" id="editOrderId" value="">
+            </div>
+        </div>
+    </div>
+
+
+    <script src="script.js"></script>
+</body>
+
+</html>
